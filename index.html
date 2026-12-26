@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>词境勇者 · Vocab Hero — 9关背单词RPG</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-icon">⚔️</span>
+        <div>
+          <h1>词境勇者 <span class="badge-beta">MVP</span></h1>
+          <p class="subtitle">上传词书 · 每日目标 · 9关斩怪背单词</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div id="topbar-stats" class="topbar-stats hidden">
+          <span class="stat-pill" id="stat-book">📚 示例词书</span>
+          <span class="stat-pill" id="stat-goal">🎯 每日 20 词</span>
+          <span class="stat-pill" id="stat-day">📅 第 1 天</span>
+          <span class="stat-pill stat-hp" id="stat-hero-hp">❤️ 10 / 10</span>
+          <button id="btn-change-setup" class="btn btn-ghost btn-sm">⚙️ 设置/换书</button>
+        </div>
+        <button id="btn-open-feedback" class="btn btn-secondary btn-sm">💬 意见反馈</button>
+      </div>
+    </header>
+
+    <!-- VIEW 1: SETUP & UPLOAD -->
+    <main id="view-setup" class="view">
+      <section class="card setup-card">
+        <h2>1. 选择基础词库或上传自定义词书</h2>
+        <p class="muted">内置大学英语四级、六级、雅思完整词库，也可上传你自己的专属词书。</p>
+
+        <div class="base-books-grid" id="base-books-grid">
+          <button class="book-card" data-book="cet4">
+            <div class="book-badge">基础词库 1</div>
+            <div class="book-title">📘 大学英语四级 (CET-4)</div>
+            <div class="book-count">2,607 个单词 · 夯实核心基础</div>
+          </button>
+          <button class="book-card" data-book="cet6">
+            <div class="book-badge">基础词库 2</div>
+            <div class="book-title">📗 大学英语六级 (CET-6)</div>
+            <div class="book-count">2,345 个单词 · 进阶高分词汇</div>
+          </button>
+          <button class="book-card" data-book="ielts">
+            <div class="book-badge">基础词库 3</div>
+            <div class="book-title">📕 雅思考试 (IELTS)</div>
+            <div class="book-count">3,575 个单词 · 留学冲刺必备</div>
+          </button>
+        </div>
+
+        <div class="upload-divider"><span>或上传自定义词书（支持 .csv / .txt / .json）</span></div>
+
+        <div id="drop-zone" class="drop-zone">
+          <input type="file" id="file-input" accept=".csv,.txt,.json" hidden />
+          <div class="drop-icon">📂</div>
+          <p class="drop-title">点击选择或拖拽自定义词书文件到此处</p>
+          <p class="drop-hint">UTF-8 编码，至少 4 个单词（格式：单词, 音标, 词性, 释义 或 单词, 释义）</p>
+        </div>
+
+        <div class="setup-actions-row">
+          <button id="btn-download-template" class="btn btn-ghost">⬇️ 下载自定义 CSV 模板</button>
+        </div>
+
+        <div id="upload-status" class="upload-status hidden"></div>
+
+        <h2 class="mt-24">2. 设定每日背单词目标</h2>
+        <div class="goal-grid" id="goal-grid">
+          <button class="goal-btn" data-goal="10">
+            <span class="goal-num">10</span>
+            <span class="goal-label">每日 10 词<br/><small>轻松入门</small></span>
+          </button>
+          <button class="goal-btn active" data-goal="20">
+            <span class="goal-num">20</span>
+            <span class="goal-label">每日 20 词<br/><small>稳步提升</small></span>
+          </button>
+          <button class="goal-btn" data-goal="50">
+            <span class="goal-num">50</span>
+            <span class="goal-label">每日 50 词<br/><small>高强度冲刺</small></span>
+          </button>
+          <button class="goal-btn" data-goal="100">
+            <span class="goal-num">100</span>
+            <span class="goal-label">每日 100 词<br/><small>极限挑战</small></span>
+          </button>
+        </div>
+
+        <div class="start-row">
+          <button id="btn-start-adventure" class="btn btn-primary btn-lg" disabled>
+            ⚔️ 开启 9 关勇者冒险
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- VIEW 2: 9-LEVEL ADVENTURE MAP -->
+    <main id="view-map" class="view hidden">
+      <section class="map-header card">
+        <div>
+          <h2>🗺️ 勇者闯关地图（共 9 关）</h2>
+          <p class="muted" id="map-subtitle">今日目标：20 词 · 第 3、6 关为小 Boss 抽检，第 9 关为最终魔王全量考核</p>
+        </div>
+        <div class="map-header-actions">
+          <button id="btn-preview-words" class="btn btn-secondary">📖 战前词库预习</button>
+          <button id="btn-wrong-book" class="btn btn-secondary">📕 错题本 (<span id="wrong-book-count">0</span>)</button>
+          <button id="btn-next-day" class="btn btn-ghost hidden">🌅 开启下一天新词</button>
+        </div>
+      </section>
+
+      <section id="levels-grid" class="levels-grid"></section>
+    </main>
+
+    <!-- VIEW 3: BATTLE ARENA -->
+    <main id="view-battle" class="view hidden">
+      <div class="battle-topbar">
+        <button id="btn-exit-battle" class="btn btn-ghost btn-sm">← 撤退回地图</button>
+        <div class="battle-level-info">
+          <span id="battle-level-badge" class="level-badge">第 1 关</span>
+          <span id="battle-level-name">迷雾森林</span>
+        </div>
+        <div class="battle-progress" id="battle-progress">1 / 10</div>
+      </div>
+
+      <!-- Pixel RPG Combat Stage -->
+      <section class="pixel-arena card">
+        <div class="arena-hud-row">
+          <div class="hud-side">
+            <div class="combatant-name">🛡️ 像素勇者</div>
+            <div class="hp-bar-wrap left">
+              <div id="hero-hp-fill" class="hp-bar-fill hero" style="width: 100%"></div>
+            </div>
+            <div class="hp-meta-row">
+              <span class="hp-text" id="hero-hp-text">HP 10 / 10</span>
+              <span id="combo-badge" class="combo-badge hidden">🔥 连击 x2</span>
+            </div>
+          </div>
+
+          <div class="vs-divider">⚔️ VS</div>
+
+          <div class="hud-side right">
+            <div class="combatant-name right">
+              <span id="monster-bonus-tag" class="bonus-tag hidden">+2 血量</span>
+              <span id="monster-boss-tag" class="boss-tag hidden">BOSS</span>
+              <span id="monster-name">史莱姆斥候</span>
+            </div>
+            <div class="hp-bar-wrap">
+              <div id="monster-hp-fill" class="hp-bar-fill" style="width: 100%"></div>
+            </div>
+            <div class="hp-text" id="monster-hp-text">HP 10 / 10</div>
+          </div>
+        </div>
+
+        <div class="arena-stage-floor">
+          <div class="fighter-slot" id="hero-box">
+            <div id="hero-dmg-float" class="dmg-float"></div>
+            <div id="hero-sprite-wrap" class="sprite-wrap pixel-idle"></div>
+            <div class="sprite-shadow"></div>
+          </div>
+
+          <div class="arena-clash-fx" id="arena-clash-fx"></div>
+
+          <div class="fighter-slot" id="monster-box">
+            <div id="monster-dmg-float" class="dmg-float"></div>
+            <div id="monster-sprite-wrap" class="sprite-wrap pixel-idle monster-flip"></div>
+            <div class="sprite-shadow"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Question Card -->
+      <section class="question-card card">
+        <div class="q-header">
+          <span id="q-type-tag" class="q-type-tag">看词选义</span>
+          <button id="btn-speak" class="btn btn-ghost btn-sm" title="播放发音">🔊 发音</button>
+        </div>
+
+        <div id="q-main" class="q-main">abandon</div>
+        <div id="q-sub" class="q-sub">/əˈbændən/ v.</div>
+        <div id="q-hint-pattern" class="q-hint-pattern hidden"></div>
+
+        <!-- Choice Options -->
+        <div id="options-grid" class="options-grid hidden"></div>
+
+        <!-- Spelling Input -->
+        <form id="spelling-form" class="spelling-form hidden">
+          <input
+            type="text"
+            id="spelling-input"
+            class="spelling-input"
+            placeholder="请输入英文单词，按 Enter 攻击..."
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+          />
+          <button type="submit" class="btn btn-primary">⚔️ 确认攻击</button>
+        </form>
+
+        <!-- Hero Skills -->
+        <div class="skills-bar">
+          <button id="btn-skill-hint" class="btn btn-ghost btn-sm">💡 洞察提示 (<span id="hint-charges">2</span>)</button>
+          <button id="btn-skill-heal" class="btn btn-ghost btn-sm">🧪 生命药水 (<span id="heal-charges">1</span>)</button>
+        </div>
+
+        <!-- Instant Feedback -->
+        <div id="feedback-box" class="feedback-box hidden">
+          <div id="feedback-text" class="feedback-text"></div>
+          <button id="btn-next-q" class="btn btn-primary btn-sm">下一题 (Enter) →</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: WORD PREVIEW -->
+  <div id="modal-preview" class="modal hidden">
+    <div class="modal-content card">
+      <div class="modal-header">
+        <h3>📖 今日词库预习（共 <span id="preview-count">0</span> 词）</h3>
+        <button id="btn-close-preview" class="btn btn-ghost btn-sm">✕</button>
+      </div>
+      <div id="preview-list" class="preview-list"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: WRONG BOOK -->
+  <div id="modal-wrong" class="modal hidden">
+    <div class="modal-content card">
+      <div class="modal-header">
+        <h3>📕 今日错题本（Boss 战将优先抽检）</h3>
+        <button id="btn-close-wrong" class="btn btn-ghost btn-sm">✕</button>
+      </div>
+      <div id="wrong-book-list" class="preview-list"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: FEEDBACK & ABOUT -->
+  <div id="modal-feedback" class="modal hidden">
+    <div class="modal-content card">
+      <div class="modal-header">
+        <h3>💬 意见反馈与开源声明</h3>
+        <button id="btn-close-feedback" class="btn btn-ghost btn-sm">✕</button>
+      </div>
+
+      <form id="feedback-form" class="feedback-form">
+        <div class="feedback-row">
+          <label class="feedback-label">整体体验评分</label>
+          <div class="star-picker" id="star-picker">
+            <button type="button" class="star-pick-btn active" data-star="1">⭐</button>
+            <button type="button" class="star-pick-btn active" data-star="2">⭐</button>
+            <button type="button" class="star-pick-btn active" data-star="3">⭐</button>
+            <button type="button" class="star-pick-btn active" data-star="4">⭐</button>
+            <button type="button" class="star-pick-btn active" data-star="5">⭐</button>
+          </div>
+        </div>
+
+        <div class="feedback-row">
+          <label class="feedback-label" for="feedback-content">评价或改进建议</label>
+          <textarea
+            id="feedback-content"
+            class="feedback-textarea"
+            rows="3"
+            placeholder="写下你的使用体验或建议，点击下方按钮可一键复制反馈内容发送给开发者..."
+            required
+          ></textarea>
+        </div>
+
+        <div class="feedback-submit-row">
+          <span id="feedback-toast" class="feedback-toast hidden">✅ 已复制反馈内容，感谢你的支持！</span>
+          <button type="submit" class="btn btn-primary">📋 复制反馈内容</button>
+        </div>
+      </form>
+
+      <div class="feedback-history">
+        <h4>📜 隐私保护与开源致谢</h4>
+        <div class="muted" style="font-size:0.84rem; line-height:1.6;">
+          <p>• <strong>本地隐私</strong>：所有学习进度、错题本及自定义上传词书仅保存在您的本地设备，不会上传至任何服务器。</p>
+          <p>• <strong>词库致谢</strong>：内置 CET-4、CET-6、IELTS 基础词库整理自 GitHub 开源项目 <code>RealKai42/qwerty-learner</code>（MIT License），仅保留单词、音标与简明释义用于个人学习。</p>
+          <p>• <strong>原创声明</strong>：像素勇者与怪物精灵、9 关闯关逻辑均为原创设计。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: BATTLE RESULT -->
+  <div id="modal-result" class="modal hidden">
+    <div class="modal-content card result-modal">
+      <div id="result-icon" class="result-icon">🏆</div>
+      <h2 id="result-title">关卡胜利！</h2>
+      <div id="result-stars" class="result-stars">⭐⭐⭐</div>
+      <p id="result-summary" class="muted"></p>
+
+      <div id="result-pact-section" class="result-pact-section hidden">
+        <h4>🎁 战后抉择（请选择 1 项强化勇者）</h4>
+        <div class="pact-choices-grid" id="pact-choices-grid">
+          <button class="pact-btn" data-pact="heal1">
+            <span class="pact-title">选项 1：恢复 1 点生命</span>
+            <span class="pact-desc">❤️ 勇者回复 1 HP（不超过上限），下关怪物不变</span>
+          </button>
+          <button class="pact-btn" data-pact="boost2">
+            <span class="pact-title">选项 2：+2 生命 / 下关怪 +2 血</span>
+            <span class="pact-desc">💚 勇者生命与上限 +2，下一关怪物血量 +2</span>
+          </button>
+          <button class="pact-btn" data-pact="boost3">
+            <span class="pact-title">选项 3：+3 生命 / 下关怪 +3 血</span>
+            <span class="pact-desc">💎 勇者生命与上限 +3，下一关怪物血量 +3</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="result-wrong-section" class="result-wrong-section hidden">
+        <h4>📝 本关错题记录（Boss 战将优先抽检）</h4>
+        <div id="result-wrong-list" class="wrong-list"></div>
+      </div>
+
+      <div class="result-actions">
+        <button id="btn-result-map" class="btn btn-secondary">🗺️ 返回地图</button>
+        <button id="btn-result-retry" class="btn btn-ghost">🔄 重新挑战</button>
+        <button id="btn-result-next" class="btn btn-primary">⚔️ 下一关</button>
+      </div>
+    </div>
+  </div>
+
+  <script defer src="dicts/cet4.js"></script>
+  <script defer src="dicts/cet6.js"></script>
+  <script defer src="dicts/ielts.js"></script>
+  <script defer src="js/parser.js"></script>
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/sprites.js"></script>
+  <script defer src="js/levels.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>
